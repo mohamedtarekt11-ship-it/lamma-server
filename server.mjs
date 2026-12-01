@@ -36,7 +36,7 @@ const DB_PATH = process.env.DB_PATH || join(HERE, "lamma.db");
 const QUESTION_MS = 20000;
 const REVEAL_MS = 4000;
 const BASE_POINTS = { 1: 100, 2: 150, 3: 200, 4: 300 };
-const CATEGORIES = ["football", "movies", "actors", "general", "flags", "food", "celebs"];
+const CATEGORIES = ["football", "movies", "actors", "general", "flags", "capitals", "food", "celebs"];
 
 // ---------- database ----------
 const db = new DatabaseSync(DB_PATH);
