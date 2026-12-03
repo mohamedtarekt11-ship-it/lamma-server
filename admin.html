@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>اللمة — لوحة التحكم</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #050A18; color: #fff; font-family: system-ui, sans-serif; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 16px 14px 60px; }
+  h1 { font-size: 24px; margin: 8px 0 2px; }
+  .sub { color: #7DD3FC; font-weight: 700; font-size: 14px; }
+  .card { background: linear-gradient(180deg,#0B1B3A,#0B1220); border: 1px solid rgba(37,99,235,.5); border-radius: 20px; padding: 16px; margin-top: 14px; box-shadow: 0 0 24px rgba(37,99,235,.18); }
+  .tabs { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .tab { border: 1px solid rgba(255,255,255,.15); background: #0B1220; color: #94A3B8; border-radius: 14px; padding: 10px 16px; font-weight: 900; cursor: pointer; transition: all .5s; }
+  .tab.on { background: linear-gradient(90deg,#2563EB,#38BDF8); color: #fff; border-color: transparent; }
+  button.act { border: 0; border-radius: 12px; padding: 10px 16px; font-weight: 900; cursor: pointer; transition: all .5s; color: #fff; }
+  .ok { background: linear-gradient(90deg,#059669,#10B981); }
+  .code { background: linear-gradient(90deg,#2563EB,#38BDF8); }
+  .bad { background: linear-gradient(90deg,#B91C1C,#EF4444); }
+  .ghost { background: #16213A; color: #7DD3FC; }
+  input, select { width: 100%; background: #16213A; border: 1px solid rgba(255,255,255,.15); color: #fff; border-radius: 12px; padding: 11px 12px; font-weight: 700; outline: none; }
+  input:focus, select:focus { border-color: #38BDF8; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .muted { color: #94A3B8; font-weight: 700; font-size: 14px; }
+  .gold { color: #F5B301; font-weight: 900; }
+  .pill { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 900; }
+  .p-pending { background: rgba(245,179,1,.18); color: #F5B301; }
+  .p-approved, .p-paid { background: rgba(16,185,129,.18); color: #34D399; }
+  .p-rejected, .p-failed { background: rgba(239,68,68,.18); color: #F87171; }
+  .p-demo_paid { background: rgba(56,189,248,.18); color: #7DD3FC; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,.08); text-align: right; vertical-align: top; }
+  th { color: #7DD3FC; }
+  .codebox { direction: ltr; font-family: monospace; background: #050A18; border: 1px dashed #38BDF8; border-radius: 12px; padding: 10px; margin-top: 8px; white-space: pre-wrap; word-break: break-all; }
+  .hidden { display: none; }
+  .err { color: #F87171; font-weight: 900; margin-top: 8px; }
+  footer { text-align: center; color: #64748B; font-weight: 700; margin-top: 28px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>اللمة — لوحة التحكم</h1>
+  <div class="sub">طلبات الدفع بالكاش · أكواد التفعيل · المبيعات</div>
+
+  <div id="loginBox" class="card">
+    <div id="googleBox" class="hidden">
+      <p class="muted" style="margin-top:0">ادخل بحساب جوجل بتاع صاحب اللعبة:</p>
+      <div id="googleBtn"></div>
+    </div>
+    <div id="passBox" class="row hidden" style="margin-top:10px">
+      <input id="adminPass" type="password" placeholder="كلمة سر الأدمن" style="flex:1;min-width:200px" />
+      <button class="act code" onclick="doLogin()">دخول</button>
+    </div>
+    <div id="loginErr" class="err"></div>
+  </div>
+
+  <div id="panel" class="hidden">
+    <div class="tabs">
+      <button class="tab on" data-tab="requests" onclick="showTab('requests')">طلبات الدفع</button>
+      <button class="tab" data-tab="codes" onclick="showTab('codes')">أكواد التفعيل</button>
+      <button class="tab" data-tab="sales" onclick="showTab('sales')">المبيعات</button>
+    </div>
+
+    <div id="tab-requests">
+      <div class="card">
+        <div class="row">
+          <strong>طلبات مستنية المراجعة</strong>
+          <button class="act ghost" onclick="loadRequests('pending')">تحديث</button>
+          <button class="act ghost" onclick="loadRequests('approved')">اللي اتوافق عليها</button>
+          <button class="act ghost" onclick="loadRequests('rejected')">المرفوضة</button>
+        </div>
+        <div id="requestsList" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div id="tab-codes" class="hidden">
+      <div class="card">
+        <strong>توليد أكواد تفعيل جديدة</strong>
+        <div class="row" style="margin-top:10px">
+          <select id="genKind" style="flex:1;min-width:130px" onchange="fillItems()">
+            <option value="plan">اشتراك</option>
+            <option value="coins">عملات</option>
+            <option value="gems">جواهر</option>
+          </select>
+          <select id="genItem" style="flex:2;min-width:180px"></select>
+          <input id="genCount" type="number" value="5" min="1" max="100" style="width:90px" />
+          <button class="act code" onclick="genCodes()">ولّد</button>
+        </div>
+        <div id="genOut"></div>
+      </div>
+      <div class="card">
+        <div class="row"><strong>كل الأكواد</strong><button class="act ghost" onclick="loadCodes()">تحديث</button></div>
+        <div id="codesList" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div id="tab-sales" class="hidden">
+      <div class="card">
+        <div class="row"><strong>سجل المبيعات</strong><span id="salesTotal" class="gold"></span><button class="act ghost" onclick="loadSales()">تحديث</button></div>
+        <div id="salesList" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+  <footer>© 2026 FURY. All rights reserved.</footer>
+</div>
+<script>
+let catalog = null;
+async function api(path, opts) {
+  const res = await fetch(path, { headers: { 'content-type': 'application/json' }, ...opts });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'حصلت مشكلة');
+  return data;
+}
+async function enterPanel() {
+  document.getElementById('loginBox').classList.add('hidden');
+  document.getElementById('panel').classList.remove('hidden');
+  catalog = (await api('/admin/api/catalog')).data;
+  fillItems(); loadRequests('pending'); loadCodes(); loadSales();
+}
+async function doLogin() {
+  try {
+    await api('/admin/login', { method: 'POST', body: JSON.stringify({ password: document.getElementById('adminPass').value }) });
+    enterPanel();
+  } catch (e) { document.getElementById('loginErr').textContent = e.message; }
+}
+async function onGoogleCredential(resp) {
+  try {
+    await api('/admin/google-login', { method: 'POST', body: JSON.stringify({ credential: resp.credential }) });
+    enterPanel();
+  } catch (e) { document.getElementById('loginErr').textContent = e.message; }
+}
+async function initAdminAuth() {
+  try {
+    const cfg = await api('/admin/config');
+    if (cfg.passwordEnabled) document.getElementById('passBox').classList.remove('hidden');
+    if (cfg.googleEnabled && cfg.googleClientId) {
+      document.getElementById('googleBox').classList.remove('hidden');
+      const s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client';
+      s.async = true;
+      s.onload = () => {
+        google.accounts.id.initialize({ client_id: cfg.googleClientId, callback: onGoogleCredential });
+        google.accounts.id.renderButton(document.getElementById('googleBtn'), { theme: 'filled_blue', size: 'large', text: 'signin_with', locale: 'ar' });
+      };
+      document.head.appendChild(s);
+    }
+    if (!cfg.passwordEnabled && !cfg.googleEnabled) {
+      document.getElementById('loginErr').textContent = 'الدخول للوحة مقفول — محتاج إعدادات صاحب اللعبة';
+    }
+  } catch (e) { document.getElementById('loginErr').textContent = e.message; }
+}
+initAdminAuth();
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
+  ['requests','codes','sales'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
+}
+function fmtDate(ts) { return ts ? new Date(ts).toLocaleString('ar-EG') : '—'; }
+async function loadRequests(status) {
+  const el = document.getElementById('requestsList');
+  try {
+    const rows = (await api('/admin/api/requests?status=' + status)).data;
+    if (!rows.length) { el.innerHTML = '<p class="muted">مفيش طلبات هنا</p>'; return; }
+    el.innerHTML = rows.map(r => `
+      <div class="card" style="margin-top:10px">
+        <div class="row" style="justify-content:space-between">
+          <strong>#${r.id} — ${r.displayName} <span class="muted">(@${r.username})</span></strong>
+          <span class="pill p-${r.status}">${r.status === 'pending' ? 'مستني' : r.status === 'approved' ? 'اتوافق' : 'اترفض'}</span>
+        </div>
+        <div class="muted" style="margin-top:6px">
+          المنتج: <span class="gold">${r.itemName}</span> · السعر: ${r.priceEGP} جنيه · حوّل: ${r.amount} جنيه<br>
+          رقم اللي حوّل: <span dir="ltr">${r.senderNumber}</span> · ${fmtDate(r.createdAt)}
+          ${r.rejectReason ? '<br>سبب الرفض: ' + r.rejectReason : ''}
+          ${r.deliveredCode ? '<br>الكود اللي اتبعت: <span dir="ltr" class="gold">' + r.deliveredCode + '</span>' : ''}
+        </div>
+        ${r.status === 'pending' ? `
+        <div class="row" style="margin-top:10px">
+          <button class="act ok" onclick="approve(${r.id}, 'activate')">موافقة + تفعيل فوري</button>
+          <button class="act code" onclick="approve(${r.id}, 'code')">موافقة + ابعت كود</button>
+          <button class="act bad" onclick="reject(${r.id})">رفض</button>
+        </div>` : ''}
+      </div>`).join('');
+  } catch (e) { el.innerHTML = '<p class="err">' + e.message + '</p>'; }
+}
+async function approve(id, mode) {
+  try {
+    const r = await api('/admin/api/requests/' + id + '/approve', { method: 'POST', body: JSON.stringify({ mode }) });
+    alert(mode === 'code' ? 'تم! الكود اتبعت للاعب جوه اللعبة: ' + r.deliveredCode : 'تم! اتفعّل على حساب اللاعب');
+    loadRequests('pending');
+  } catch (e) { alert(e.message); }
+}
+async function reject(id) {
+  const reason = prompt('سبب الرفض (هيوصل للاعب):', 'التحويل مش ظاهر عندنا — اتأكد من الرقم والمبلغ وحاول تاني');
+  if (reason === null) return;
+  try {
+    await api('/admin/api/requests/' + id + '/reject', { method: 'POST', body: JSON.stringify({ reason }) });
+    loadRequests('pending');
+  } catch (e) { alert(e.message); }
+}
+function fillItems() {
+  if (!catalog) return;
+  const kind = document.getElementById('genKind').value;
+  const items = kind === 'plan' ? catalog.plans : kind === 'coins' ? catalog.coinPacks : catalog.gemPacks;
+  document.getElementById('genItem').innerHTML = items.map(i =>
+    '<option value="' + i.id + '">' + (i.name || i.id) + ' — ' + i.priceEGP + ' جنيه</option>').join('');
+}
+async function genCodes() {
+  try {
+    const r = await api('/admin/api/codes/generate', { method: 'POST', body: JSON.stringify({
+      kind: document.getElementById('genKind').value,
+      itemId: document.getElementById('genItem').value,
+      count: Number(document.getElementById('genCount').value) || 1,
+    })});
+    document.getElementById('genOut').innerHTML =
+      '<p class="muted" style="margin-top:10px">انسخ الأكواد دي دلوقتي — مش هتظهر تاني بنفس الشكل:</p><div class="codebox">' + r.codes.join('\n') + '</div>';
+    loadCodes();
+  } catch (e) { alert(e.message); }
+}
+async function loadCodes() {
+  const el = document.getElementById('codesList');
+  try {
+    const rows = (await api('/admin/api/codes')).data;
+    if (!rows.length) { el.innerHTML = '<p class="muted">لسه مفيش أكواد</p>'; return; }
+    el.innerHTML = '<table><tr><th>الكود</th><th>المنتج</th><th>الحالة</th><th>اتعمل</th></tr>' + rows.map(c => `
+      <tr><td dir="ltr">${c.hint}</td><td>${c.kind}/${c.itemId} (${c.priceEGP}ج)</td>
+      <td>${c.used ? '<span class="pill p-approved">اتستخدم</span> ' + c.usedBy + ' · ' + fmtDate(c.usedAt) : '<span class="pill p-pending">لسه شغال</span>'}</td>
+      <td>${fmtDate(c.createdAt)}</td></tr>`).join('') + '</table>';
+  } catch (e) { el.innerHTML = '<p class="err">' + e.message + '</p>'; }
+}
+async function loadSales() {
+  const el = document.getElementById('salesList');
+  try {
+    const d = (await api('/admin/api/sales')).data;
+    document.getElementById('salesTotal').textContent = 'إجمالي مدفوع فعليًا: ' + d.totalPaidEGP + ' جنيه';
+    el.innerHTML = '<table><tr><th>اللاعب</th><th>المنتج</th><th>السعر</th><th>الطريقة</th><th>الحالة</th><th>الوقت</th></tr>' +
+      d.purchases.map(p => `<tr><td>${p.username}</td><td>${p.kind}/${p.itemId}</td><td>${p.priceEGP}ج</td><td>${p.method}</td><td><span class="pill p-${p.status}">${p.status}</span></td><td>${fmtDate(p.createdAt)}</td></tr>`).join('') + '</table>';
+  } catch (e) { el.innerHTML = '<p class="err">' + e.message + '</p>'; }
+}
+</script>
+</body>
+</html>
