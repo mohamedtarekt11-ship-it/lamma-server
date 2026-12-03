@@ -26,7 +26,7 @@ import {
   WINNER_GEMS,
   drawQuestions,
   poolSize,
-} from "./questions.ts";
+} from "./questions.mjs";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const PUBLIC_DIR = join(HERE, "public");
